@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Заявки на ремонт | Автосервис</title>
+    <link rel="stylesheet" th:href="@{/catalog.css}">
+</head>
+<body>
+<nav><a th:href="@{/cars}">Автомобили</a> <a th:href="@{/repairs}">Заявки на ремонт</a></nav>
+<main>
+    <h1>Заявки на ремонт</h1>
+    <a th:href="@{/repairs/form}">Добавить</a>
+    <p th:if="${#lists.isEmpty(items)}">Записей пока нет.</p>
+    <div class="table"><table>
+        <thead><tr><th scope="col">Автомобиль</th><th scope="col">Работа</th><th scope="col">Описание</th><th scope="col">Статус</th><th scope="col">Действия</th></tr></thead>
+        <tbody>
+        <tr th:each="item : ${items}">
+            <td th:text="${item.car.plate}"></td>
+            <td th:text="${item.title}"></td>
+            <td th:text="${item.description}"></td>
+            <td th:text="${item.status.label}"></td>
+            <td class="actions"><a th:href="@{/repairs/form(id=${item.id})}">Изменить</a>
+                <form method="post" th:action="@{/repairs/delete}">
+                    <input type="hidden" name="id" th:value="${item.id}">
+                    <button>Удалить</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table></div>
+</main>
+</body>
+</html>

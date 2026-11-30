@@ -1,0 +1,24 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>ru.autoservice</groupId>
+  <artifactId>practices</artifactId>
+  <version>1.0.0</version>
+  <packaging>pom</packaging>
+  <modules>
+    <module>domain</module>
+    <module>jakarta-app</module>
+    <module>spring-app</module>
+  </modules>
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <maven.compiler.release>25</maven.compiler.release>
+  </properties>
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin><artifactId>maven-compiler-plugin</artifactId><version>3.14.1</version></plugin>
+        <plugin><artifactId>maven-war-plugin</artifactId><version>3.4.0</version></plugin>
+      </plugins>
+    </pluginManagement>
+  </build>
+</project>

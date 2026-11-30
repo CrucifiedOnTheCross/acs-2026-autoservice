@@ -1,0 +1,130 @@
+# Практические работы по архитектуре корпоративных систем
+
+Предметная область — автосервис. Каталог хранит автомобили и заявки на ремонт. У автомобиля есть госномер, марка, модель и имя владельца. В заявке указаны автомобиль, работа, описание и статус. У одного автомобиля может быть несколько заявок. Госномер уникален. Автомобиль с заявками можно удалить после удаления связанных заявок.
+
+## Состав комплекта
+
+| Работа | Готовая сборка | Что демонстрирует |
+|---|---|---|
+| № 1 Jakarta EE | `dist/01/autoservice.war` | JPA, сессионный EJB, Servlet и JSP |
+| № 2 Spring | `dist/02/autoservice-spring.jar` | Hibernate, Spring Beans, Spring MVC и Thymeleaf |
+| № 3 REST | `dist/03/autoservice.war` | Приложение № 1 с REST API, JSON, XML и XSLT |
+| № 4 JMS | `dist/04/autoservice.war` | Приложение № 3 с JMS, журналом и уведомлениями |
+
+Папка `dist` входит в архив готового комплекта на [странице релиза](../../releases/latest). Исходники лежат в модулях `domain`, `jakarta-app` и `spring-app`. H2 хранит данные в файлах. Для Spring и Jakarta EE используются отдельные базы. Все три сборки Jakarta EE работают с одной базой WildFly, поэтому при переходе от работы № 1 к № 3 и № 4 каталог сохраняется.
+
+## Работа № 1 Jakarta EE
+
+В `domain` классы `Car` и `Repair` задают JPA-модель, а `CatalogRepository` выполняет запросы и изменения через `EntityManager`. `CatalogService` — сессионный EJB с управляемыми контейнером транзакциями. `CarServlet` и `RepairServlet` обрабатывают формы и передают данные в JSP. Миграции Flyway `V1__create_catalog.sql` и `V2__seed_catalog.sql` внутри `domain/src/main/resources/db/migration` создают таблицы и наполняют их демонстрационными данными.
+
+Для запуска нужен JDK 25 и WildFly 39.0.1.Final. Распакуйте [WildFly](https://www.wildfly.org/downloads/), укажите его путь в переменной `WILDFLY_HOME` и запустите в PowerShell.
+
+```powershell
+& "$env:WILDFLY_HOME/bin/standalone.bat" -c standalone-full.xml
+```
+
+В другом PowerShell из корня комплекта установите источник данных и разверните приложение через CLI.
+
+```powershell
+$env:NOPAUSE = 'true'
+$cli = "$env:WILDFLY_HOME/bin/jboss-cli.bat"
+& $cli --connect --file=setup/datasource.cli
+$war = (Resolve-Path 'dist/01/autoservice.war').Path
+& $cli --connect --command="deployment deploy-file `"$war`" --replace"
+```
+
+Откройте [каталог автомобилей](http://localhost:8080/autoservice/cars) и [список заявок](http://localhost:8080/autoservice/repairs). В веб-консоли управления WildFly по адресу `http://localhost:9990/console/` раздел **Deployments** показывает развёртывания, а **Configuration → Subsystems** — источники данных, JMS и почтовые сессии. Для входа в веб-консоль добавьте локального **Management User** через `add-user.bat`. Управление через CLI с той же машины использует локальную аутентификацию. [Руководство администратора WildFly](https://docs.wildfly.org/39/Admin_Guide.html)
+
+## Работа № 2 Spring
+
+Используется та же модель, слой данных и те же SQL-миграции. Приложение запускается на Spring Boot 4.0.6 с Hibernate. Сервисный слой — Spring Bean `CatalogService` с аннотацией `@Transactional`. Контроллеры Spring MVC обрабатывают HTML-формы. Thymeleaf формирует страницы списка и редактирования. База появится в `.runtime/spring-autoservice.mv.db`.
+
+```powershell
+java -jar dist/02/autoservice-spring.jar
+```
+
+Откройте [Spring MVC](http://localhost:8082/cars). На обеих веб-версиях сценарий одинаковый: добавьте автомобиль, создайте для него заявку, измените её статус, удалите заявку, затем автомобиль. [Документация Spring Boot 4.0](https://docs.spring.io/spring-boot/4.0/tutorial/first-application/index.html)
+
+## Работа № 3 REST
+
+JAX-RS и Spring REST поддерживают маршрутизацию по аннотациям, согласование форматов по HTTP-заголовкам и сериализацию DTO. В JAX-RS маршруты задаются через `@Path`, форматы — через `@Consumes` и `@Produces`, расширения реализуются через провайдеры. Spring REST использует `@RestController`, аннотации `@GetMapping`, `@PostMapping` и преобразователи HTTP-сообщений. Для работы № 3 выбран JAX-RS, поскольку WildFly уже предоставляет реализацию RESTEasy, а ресурсы могут вызвать тот же транзакционный EJB, что и JSP-интерфейс. Провайдер XML-ответов позволяет добавлять инструкцию XSLT единообразно для списков, карточек и ошибок каталога. [Спецификация Jakarta REST](https://jakarta.ee/specifications/restful-ws/3.1/jakarta-restful-ws-spec-3.1)
+
+Разверните `dist/03/autoservice.war` той же командой CLI, заменив путь к файлу. Оставьте имя файла `autoservice.war`, поскольку ссылки в XSLT используют контекст `/autoservice`.
+
+| Метод | Путь относительно `/autoservice/api` | Ответ |
+|---|---|---|
+| GET | `/cars`, `/repairs` | 200 со списком |
+| GET | `/cars/{id}`, `/repairs/{id}` | 200 с карточкой, 404 при отсутствии записи |
+| POST | `/cars`, `/repairs` | 201 с карточкой и заголовком Location |
+| PUT | `/cars/{id}`, `/repairs/{id}` | 200 с обновлённой карточкой |
+| DELETE | `/cars/{id}`, `/repairs/{id}` | 204 после удаления |
+
+Некорректное значение даёт 400, отсутствующая запись — 404, повторный госномер или попытка удалить автомобиль с заявками — 409. JSON-список имеет вид `{"items":[...]}`. В XML используются корни `cars` и `repairs`; элементы списка называются `car` и `repair`. Формат тела запроса выбирается через `Content-Type`, формат ответа — через `Accept`.
+
+```powershell
+curl.exe -H "Accept: application/json" http://localhost:8080/autoservice/api/cars
+curl.exe -H "Accept: application/xml" http://localhost:8080/autoservice/api/repairs
+
+$body = '{"plate":"TEST630","make":"Lada","model":"Vesta","ownerName":"Demo"}'
+Invoke-RestMethod -Uri http://localhost:8080/autoservice/api/cars -Method Post `
+  -ContentType 'application/json' -Headers @{Accept='application/xml'} -Body $body
+```
+
+Для `POST /repairs` укажите в `carId` идентификатор существующего автомобиля. Пример XML-запроса для автомобиля № 1.
+
+```xml
+<repair>
+    <carId>1</carId>
+    <title>Замена масла</title>
+    <description>Заменить масло и фильтр</description>
+    <status>NEW</status>
+</repair>
+```
+
+Сразу после XML-декларации ответ содержит `<?xml-stylesheet type="text/xsl" href="/autoservice/catalog.xsl"?>`. Откройте [список заявок REST](http://localhost:8080/autoservice/api/repairs) в браузере с поддержкой XSLT 1.0. Стиль отображает список и карточки, добавляет переходы к обоим спискам, а из карточки заявки — к связанному автомобилю.
+
+## Работа № 4 JMS
+
+Миграция `V3__create_change_log.sql` создаёт журнал. Для всех операций создания, изменения и удаления бизнес-слой посылает в JMS `TextMessage` с JSON. Поля сообщения содержат версию схемы, UUID, время UTC, тип операции, тип и ID сущности, а также снимки данных до и после изменения, где они существуют.
+
+Используется топик, потому что одно изменение должны получить два независимых обработчика. Оба MDB подписаны с разными постоянными подписками. Публикация через управляемую фабрику `java:/JmsXA` участвует в транзакции изменения. `AuditListener` проверяет тип сообщения и структуру JSON, затем записывает событие в `change_log`. UUID предотвращает появление повторных строк при повторной доставке. `NotificationListener` проверяет то же сообщение и отправляет письмо, если заявка перешла в `COMPLETED` или была создана сразу в этом статусе. Изменение описания уже завершённой заявки повторно письмо не инициирует. При сбое SMTP контейнер может повторить обработку. SMTP сам по себе допускает дубликат, если сбой произошёл после приёма письма и до подтверждения сообщения JMS.
+
+Настройте ресурсы и перезагрузите сервер.
+
+```powershell
+& $cli --connect --file=setup/jms.cli
+& $cli --connect --command=reload
+```
+
+Во втором окне запустите локальный SMTP-приёмник. По умолчанию он сохраняет письма в `.runtime/mail` в формате `.eml`.
+
+```powershell
+python -m pip install aiosmtpd==1.4.6
+python setup/smtp_sink.py
+```
+
+Разверните `dist/04/autoservice.war` через CLI. В [списке заявок](http://localhost:8080/autoservice/repairs) переведите заявку из статуса «В работе» в статус «Завершена». Откройте [журнал](http://localhost:8080/autoservice/audit) и проверьте запись `UPDATE`. Письмо для `dispatcher@example.test` появится в `.runtime/mail`. Для другого получателя задайте JVM-свойство `autoservice.mail.recipients` при запуске WildFly. Оно принимает список адресов через запятую. Свойство `autoservice.mail.from` меняет отправителя. SMTP-хост и порт задаются в `setup/jms.cli`.
+
+## Сборка из исходников
+
+Команды рассчитаны на Windows PowerShell и JDK 25. Maven Wrapper загрузит Maven 3.9.11 при первом запуске. Сохраняйте нужный WAR до сборки следующего профиля, поскольку итоговый файл имеет одинаковое имя. Используйте `clean` при смене профиля.
+
+```powershell
+.\mvnw.cmd -pl jakarta-app -am clean package -Ppractice1
+.\mvnw.cmd -pl spring-app -am clean package
+.\mvnw.cmd -pl jakarta-app -am clean package -Ppractice3
+.\mvnw.cmd -pl jakarta-app -am clean package
+```
+
+WAR появляется в `jakarta-app/target/autoservice.war`, загрузочный JAR — в `spring-app/target/autoservice-spring.jar`.
+
+## Проверка
+
+`setup/verify.py` создаёт и удаляет временные записи. Для работ № 1 и № 2 проверяются формы, операции CRUD и ограничение связи. Для № 3 проверяются HTTP-статусы, ввод и вывод в обоих форматах и инструкция XSLT. Для № 4 дополнительно проверяются журнал и одно SMTP-письмо при переходе в завершённый статус.
+
+```powershell
+python setup/verify.py 1 http://127.0.0.1:8080/autoservice
+python setup/verify.py 2 http://127.0.0.1:8082
+python setup/verify.py 3 http://127.0.0.1:8080/autoservice
+python setup/verify.py 4 http://127.0.0.1:8080/autoservice
+```

@@ -1,0 +1,12 @@
+body { max-width: 70rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.5 system-ui,sans-serif; color: #172331; }
+nav { display: flex; gap: 1rem; flex-wrap: wrap; padding-bottom: .75rem; border-bottom: 1px solid #c6d0db; }
+a { color: #164b82; }
+table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+th, td { text-align: left; vertical-align: top; border-bottom: 1px solid #d2dae1; padding: .6rem; }
+th { background: #edf3f8; }
+label { display: block; margin: .8rem 0; }
+input, select, textarea, button { font: inherit; padding: .25rem .5rem; }
+label input, label select, label textarea { display: block; width: min(100%, 29rem); box-sizing: border-box; }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.table { overflow-x: auto; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }

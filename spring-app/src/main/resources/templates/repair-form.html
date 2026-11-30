@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Заявка на ремонт | Автосервис</title>
+    <link rel="stylesheet" th:href="@{/catalog.css}">
+</head>
+<body>
+<nav><a th:href="@{/cars}">Автомобили</a> <a th:href="@{/repairs}">Заявки на ремонт</a></nav>
+<main>
+    <h1>Заявка на ремонт</h1>
+    <form method="post" th:action="@{/repairs/save}" th:object="${item}">
+        <input type="hidden" th:field="*{id}">
+        <label>Автомобиль
+            <select th:field="*{carId}" required>
+                <option value="">Выберите автомобиль</option>
+                <option th:each="car : ${cars}" th:value="${car.id}"
+                        th:text="|${car.plate} · ${car.make} ${car.model}|"></option>
+            </select>
+        </label>
+        <label>Работа
+            <input th:field="*{title}" required maxlength="120">
+        </label>
+        <label>Описание
+            <textarea th:field="*{description}" rows="4" required maxlength="1000"></textarea>
+        </label>
+        <label>Статус
+            <select th:field="*{status}" required>
+                <option th:each="status : ${statuses}" th:value="${status.name()}" th:text="${status.label}"></option>
+            </select>
+        </label>
+        <button>Сохранить</button>
+        <a th:href="@{/repairs}">Отмена</a>
+    </form>
+</main>
+</body>
+</html>

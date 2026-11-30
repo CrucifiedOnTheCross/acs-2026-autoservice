@@ -1,0 +1,10 @@
+if (outcome != success) of /subsystem=messaging-activemq/server=default/jms-topic=AutoServiceChanges:read-resource
+    /subsystem=messaging-activemq/server=default/jms-topic=AutoServiceChanges:add(entries=["java:/jms/topic/AutoServiceChanges"])
+end-if
+if (outcome != success) of /socket-binding-group=standard-sockets/remote-destination-outbound-socket-binding=autoservice-smtp:read-resource
+    /socket-binding-group=standard-sockets/remote-destination-outbound-socket-binding=autoservice-smtp:add(host=127.0.0.1,port=1025)
+end-if
+if (outcome != success) of /subsystem=mail/mail-session=AutoService:read-resource
+    /subsystem=mail/mail-session=AutoService:add(jndi-name=java:/mail/AutoService)
+    /subsystem=mail/mail-session=AutoService/server=smtp:add(outbound-socket-binding-ref=autoservice-smtp)
+end-if

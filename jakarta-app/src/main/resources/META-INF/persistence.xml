@@ -1,0 +1,9 @@
+<persistence xmlns="https://jakarta.ee/xml/ns/persistence" version="3.0">
+  <persistence-unit name="autoservice" transaction-type="JTA">
+    <jta-data-source>java:jboss/datasources/AutoServiceDS</jta-data-source>
+    <class>ru.autoservice.domain.Car</class>
+    <class>ru.autoservice.domain.Repair</class>
+    <exclude-unlisted-classes>true</exclude-unlisted-classes>
+    <properties><property name="jakarta.persistence.schema-generation.database.action" value="none"/></properties>
+  </persistence-unit>
+</persistence>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Автомобиль | Автосервис</title>
+    <link rel="stylesheet" th:href="@{/catalog.css}">
+</head>
+<body>
+<nav><a th:href="@{/cars}">Автомобили</a> <a th:href="@{/repairs}">Заявки на ремонт</a></nav>
+<main>
+    <h1>Автомобиль</h1>
+    <form method="post" th:action="@{/cars/save}" th:object="${item}">
+        <input type="hidden" th:field="*{id}">
+        <label>Госномер
+            <input th:field="*{plate}" required maxlength="20">
+        </label>
+        <label>Марка
+            <input th:field="*{make}" required maxlength="80">
+        </label>
+        <label>Модель
+            <input th:field="*{model}" required maxlength="80">
+        </label>
+        <label>Владелец
+            <input th:field="*{ownerName}" required maxlength="120">
+        </label>
+        <button>Сохранить</button>
+        <a th:href="@{/cars}">Отмена</a>
+    </form>
+</main>
+</body>
+</html>
