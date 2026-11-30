@@ -30,7 +30,7 @@ public class RepairServlet extends HttpServlet {
             request.setAttribute("items", service.repairs());
             request.getRequestDispatcher("/WEB-INF/repairs.jsp").forward(request, response);
         } catch (CatalogException ex) {
-            response.sendError(ex.getStatus(), ex.getMessage());
+            response.sendError(CatalogHttpStatus.from(ex), ex.getMessage());
         } catch (IllegalArgumentException ex) {
             response.sendError(400, "Проверьте параметры запроса");
         }
@@ -58,7 +58,7 @@ public class RepairServlet extends HttpServlet {
             }
             response.sendRedirect(request.getContextPath() + "/repairs");
         } catch (CatalogException ex) {
-            response.sendError(ex.getStatus(), ex.getMessage());
+            response.sendError(CatalogHttpStatus.from(ex), ex.getMessage());
         } catch (IllegalArgumentException ex) {
             response.sendError(400, "Проверьте параметры формы");
         }

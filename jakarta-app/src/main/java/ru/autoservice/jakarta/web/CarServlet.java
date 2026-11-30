@@ -28,7 +28,7 @@ public class CarServlet extends HttpServlet {
             request.setAttribute("items", service.cars());
             request.getRequestDispatcher("/WEB-INF/cars.jsp").forward(request, response);
         } catch (CatalogException ex) {
-            response.sendError(ex.getStatus(), ex.getMessage());
+            response.sendError(CatalogHttpStatus.from(ex), ex.getMessage());
         } catch (IllegalArgumentException ex) {
             response.sendError(400, "Проверьте параметры запроса");
         }
@@ -56,7 +56,7 @@ public class CarServlet extends HttpServlet {
             }
             response.sendRedirect(request.getContextPath() + "/cars");
         } catch (CatalogException ex) {
-            response.sendError(ex.getStatus(), ex.getMessage());
+            response.sendError(CatalogHttpStatus.from(ex), ex.getMessage());
         } catch (IllegalArgumentException ex) {
             response.sendError(400, "Проверьте параметры формы");
         }

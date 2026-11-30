@@ -1,12 +1,18 @@
 package ru.autoservice.domain;
 
 import jakarta.persistence.*;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
 
+@Getter
+@Setter(AccessLevel.PACKAGE)
 @Entity
 @Table(name = "repairs")
 public class Repair {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Setter(AccessLevel.NONE)
     private Long id;
 
     @ManyToOne(optional = false)
@@ -22,18 +28,4 @@ public class Repair {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private RepairStatus status;
-
-    public Long getId() { return id; }
-
-    public Car getCar() { return car; }
-    public void setCar(Car car) { this.car = car; }
-
-    public String getTitle() { return title; }
-    public void setTitle(String title) { this.title = title; }
-
-    public String getDescription() { return description; }
-    public void setDescription(String description) { this.description = description; }
-
-    public RepairStatus getStatus() { return status; }
-    public void setStatus(RepairStatus status) { this.status = status; }
 }

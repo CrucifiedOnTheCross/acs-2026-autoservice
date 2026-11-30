@@ -6,6 +6,9 @@ import jakarta.persistence.PersistenceException;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Locale;
+import static ru.autoservice.domain.CatalogException.Reason.CONFLICT;
+import static ru.autoservice.domain.CatalogException.Reason.INVALID_INPUT;
+import static ru.autoservice.domain.CatalogException.Reason.NOT_FOUND;
 
 public class CatalogRepository {
     private final EntityManager em;
@@ -41,7 +44,7 @@ public class CatalogRepository {
         } catch (PersistenceException ex) {
             for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
                 if (cause instanceof SQLException sql && "23505".equals(sql.getSQLState())) {
-                    throw new CatalogException(409, "Такой госномер уже зарегистрирован");
+                    throw new CatalogException(CONFLICT, "Такой госномер уже зарегистрирован", ex);
                 }
             }
             throw ex;
@@ -51,7 +54,7 @@ public class CatalogRepository {
 
     public Repair writeRepair(Long id, RepairData data) {
         if (data.getCarId() == null || data.getStatus() == null) {
-            throw new CatalogException(400, "Укажите автомобиль и статус заявки");
+            throw new CatalogException(INVALID_INPUT, "Укажите автомобиль и статус заявки");
         }
         String title = required(data.getTitle(), 120, "Работа");
         String description = required(data.getDescription(), 1000, "Описание");
@@ -73,7 +76,7 @@ public class CatalogRepository {
         long count = em.createQuery("select count(r) from Repair r where r.car.id = :id", Long.class)
                        .setParameter("id", id).getSingleResult();
         if (count != 0) {
-            throw new CatalogException(409, "Сначала удалите заявки этого автомобиля");
+            throw new CatalogException(CONFLICT, "Сначала удалите заявки этого автомобиля");
         }
         em.remove(car);
         em.flush();
@@ -98,14 +101,15 @@ public class CatalogRepository {
     private <T> T require(Class<T> type, long id, LockModeType lock) {
         T value = em.find(type, id, lock);
         if (value == null) {
-            throw new CatalogException(404, "Запись с идентификатором " + id + " не найдена");
+            throw new CatalogException(NOT_FOUND, "Запись с идентификатором " + id + " не найдена");
         }
         return value;
     }
 
     private static String required(String value, int max, String label) {
         if (value == null || value.isBlank() || value.strip().length() > max) {
-            throw new CatalogException(400, "Поле «" + label + "» должно содержать от 1 до " + max + " символов");
+            throw new CatalogException(INVALID_INPUT,
+                "Поле «" + label + "» должно содержать от 1 до " + max + " символов");
         }
         return value.strip();
     }

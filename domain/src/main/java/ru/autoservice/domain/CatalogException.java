@@ -1,12 +1,22 @@
 package ru.autoservice.domain;
 
 public class CatalogException extends RuntimeException {
-    private final int status;
-
-    public CatalogException(int status, String message) {
-        super(message);
-        this.status = status;
+    public enum Reason {
+        INVALID_INPUT, NOT_FOUND, CONFLICT
     }
 
-    public int getStatus() { return status; }
+    private final Reason reason;
+
+    public CatalogException(Reason reason, String message) {
+        this(reason, message, null);
+    }
+
+    public CatalogException(Reason reason, String message, Throwable cause) {
+        super(message, cause);
+        this.reason = reason;
+    }
+
+    public Reason getReason() {
+        return reason;
+    }
 }
