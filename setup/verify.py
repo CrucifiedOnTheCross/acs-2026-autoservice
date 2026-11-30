@@ -124,6 +124,15 @@ def rest(app, mail_dir):
     repair_path = f"/repairs/{repair_id}"
     assert api("GET", "/repairs", accept=XML)[0].find(f"./repair[id='{repair_id}']") is not None
     assert api("GET", repair_path)[0]["carId"] == car_id
+    browser_accept = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+    for path, marker in (("/cars", plate), (car_path, plate), ("/repairs", title), (repair_path, title)):
+        html, headers = app.request("GET", "/api" + path, headers={"Accept": browser_accept})
+        assert headers["Content-Type"].lower().startswith("text/html")
+        assert "Accept" in headers["Vary"]
+        assert marker in html and "<h1>" in html
+        assert '/autoservice/api/cars' in html and '/autoservice/api/repairs' in html
+        if path == repair_path:
+            assert f'href="/autoservice/api{car_path}"' in html
     update = dict(carId=car_id, title=title, description="Работа выполнена", status="COMPLETED")
     repair, _ = api("PUT", repair_path, body=update, accept=XML)
     assert repair.findtext("status") == "COMPLETED"
@@ -133,7 +142,7 @@ def rest(app, mail_dir):
     api("DELETE", car_path, 204)
     api("GET", repair_path, 404, accept=XML)
     api("GET", car_path, 404)
-    print("REST CRUD, validation, relationships, JSON/XML input and output, XML stylesheet PI: OK")
+    print("REST CRUD, JSON/XML input and output, XML stylesheet PI, and browser HTML via XSLT: OK")
 
     if mail_dir is not None:
         deadline = time.monotonic() + 20

@@ -14,12 +14,14 @@ public class CarResource {
     private CatalogService catalog;
 
     @GET
+    @Produces({MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML, "text/html;charset=UTF-8"})
     public CarList list() {
         return new CarList(catalog.cars().stream().map(CarData::from).toList());
     }
 
     @GET
     @Path("/{id}")
+    @Produces({MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML, "text/html;charset=UTF-8"})
     public CarData get(@PathParam("id") long id) {
         return CarData.from(catalog.car(id));
     }

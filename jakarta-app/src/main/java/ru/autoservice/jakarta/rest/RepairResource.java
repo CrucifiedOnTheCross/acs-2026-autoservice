@@ -14,12 +14,14 @@ public class RepairResource {
     private CatalogService catalog;
 
     @GET
+    @Produces({MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML, "text/html;charset=UTF-8"})
     public RepairList list() {
         return new RepairList(catalog.repairs().stream().map(RepairData::from).toList());
     }
 
     @GET
     @Path("/{id}")
+    @Produces({MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML, "text/html;charset=UTF-8"})
     public RepairData get(@PathParam("id") long id) {
         return RepairData.from(catalog.repair(id));
     }
