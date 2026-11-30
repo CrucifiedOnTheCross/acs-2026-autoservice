@@ -1,5 +1,7 @@
 # Практические работы по архитектуре корпоративных систем
 
+[Команды для Linux](#запуск-на-linux)
+
 Предметная область — автосервис. Каталог хранит автомобили и заявки на ремонт. У автомобиля есть госномер, марка, модель и имя владельца. В заявке указаны автомобиль, работа, описание и статус. У одного автомобиля может быть несколько заявок. Госномер уникален. Автомобиль с заявками можно удалить после удаления связанных заявок.
 
 ## Состав комплекта
@@ -132,4 +134,95 @@ python setup/verify.py 1 http://127.0.0.1:8080/autoservice
 python setup/verify.py 2 http://127.0.0.1:8082
 python setup/verify.py 3 http://127.0.0.1:8080/autoservice
 python setup/verify.py 4 http://127.0.0.1:8080/autoservice
+```
+
+## Запуск на Linux
+
+Понадобятся JDK 25, распакованный WildFly 39.0.1.Final и Python 3 для автоматических проверок. Для демонстрации JMS нужен Docker с Compose либо отдельный исполняемый файл Mailpit. Распакуйте архив готового комплекта и выполняйте команды из каталога с `compose.yaml`.
+
+### 1 Jakarta EE
+
+В первом терминале укажите путь к распакованному WildFly и запустите сервер.
+
+```bash
+export WILDFLY_HOME="$HOME/opt/wildfly-39.0.1.Final"
+java -version
+bash "$WILDFLY_HOME/bin/standalone.sh" -c standalone-full.xml
+```
+
+Во втором терминале из корня комплекта задайте тот же путь, добавьте источник данных и разверните WAR.
+
+```bash
+export WILDFLY_HOME="$HOME/opt/wildfly-39.0.1.Final"
+cli="$WILDFLY_HOME/bin/jboss-cli.sh"
+bash "$cli" --connect --file=setup/datasource.cli
+bash "$cli" --connect --command="deployment deploy-file \"$PWD/dist/01/autoservice.war\" --replace"
+python3 setup/verify.py 1 http://127.0.0.1:8080/autoservice
+```
+
+Веб-интерфейс открывается по адресу `http://127.0.0.1:8080/autoservice/cars`.
+
+### 2 Spring MVC
+
+Запустите приложение в отдельном терминале из корня комплекта.
+
+```bash
+java -jar dist/02/autoservice-spring.jar
+```
+
+Когда приложение запустится, выполните проверку из другого терминала. Веб-интерфейс доступен по адресу `http://127.0.0.1:8082/cars`.
+
+```bash
+python3 setup/verify.py 2 http://127.0.0.1:8082
+```
+
+### 3 REST
+
+Во втором терминале, где задана переменная `cli`, замените WAR первой практики сборкой REST. Затем запросите один ресурс в двух форматах и запустите проверку.
+
+```bash
+bash "$cli" --connect --command="deployment deploy-file \"$PWD/dist/03/autoservice.war\" --replace"
+curl -fsS -H 'Accept: application/json' http://127.0.0.1:8080/autoservice/api/cars
+curl -fsS -H 'Accept: application/xml' http://127.0.0.1:8080/autoservice/api/cars
+python3 setup/verify.py 3 http://127.0.0.1:8080/autoservice
+```
+
+### 4 JMS и Mailpit
+
+Запустите Mailpit и настройте серверные ресурсы.
+
+```bash
+docker compose up -d mailpit
+bash "$cli" --connect --file=setup/jms.cli
+bash "$cli" --connect --command=reload
+```
+
+Если используете отдельную сборку Mailpit для Linux, запустите её в другом терминале вместо команды Docker.
+
+```bash
+./mailpit --smtp 127.0.0.1:11025 --listen 127.0.0.1:8025
+```
+
+После перезапуска WildFly разверните сборку № 4 и пройдите сквозную проверку.
+
+```bash
+bash "$cli" --connect --command="deployment deploy-file \"$PWD/dist/04/autoservice.war\" --replace"
+python3 setup/verify.py 4 http://127.0.0.1:8080/autoservice
+```
+
+Журнал открывается по адресу `http://127.0.0.1:8080/autoservice/audit`, письма — по адресу `http://127.0.0.1:8025`. После демонстрации контейнер можно остановить командой `docker compose stop mailpit`.
+
+### Сборка всех практик на Linux
+
+Если вы клонировали репозиторий, следующая последовательность создаёт те же пути в `dist`, что и в готовом архиве.
+
+```bash
+./mvnw -pl jakarta-app -am clean package -Ppractice1 &&
+  install -Dm644 jakarta-app/target/autoservice.war dist/01/autoservice.war &&
+./mvnw -pl spring-app -am clean package &&
+  install -Dm644 spring-app/target/autoservice-spring.jar dist/02/autoservice-spring.jar &&
+./mvnw -pl jakarta-app -am clean package -Ppractice3 &&
+  install -Dm644 jakarta-app/target/autoservice.war dist/03/autoservice.war &&
+./mvnw -pl jakarta-app -am clean package &&
+  install -Dm644 jakarta-app/target/autoservice.war dist/04/autoservice.war
 ```
