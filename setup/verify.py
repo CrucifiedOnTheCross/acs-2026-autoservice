@@ -1,10 +1,7 @@
-"""Smoke checks for a running practice. Uses temporary records and only local SMTP files."""
+"""Smoke checks for a running practice using temporary records and the Mailpit API."""
 import argparse
-from email import policy
-from email.parser import BytesParser
 from http.client import HTTPConnection
 import json
-from pathlib import Path
 import re
 import time
 from urllib.parse import urlencode, urlsplit
@@ -83,7 +80,7 @@ def forms(app, spring):
     print("Forms, CSS, CRUD for both entities, and foreign-key protection: OK")
 
 
-def rest(app, mail_dir):
+def rest(app, mailpit):
     def api(method, path, code=200, body=None, input_type=JSON, accept=JSON):
         headers = {"Accept": accept}
         if body is not None:
@@ -144,16 +141,14 @@ def rest(app, mail_dir):
     api("GET", car_path, 404)
     print("REST CRUD, JSON/XML input and output, XML stylesheet PI, and browser HTML via XSLT: OK")
 
-    if mail_dir is not None:
+    if mailpit is not None:
+        subject = f"Ремонт по заявке № {repair_id} завершён"
+        query = urlencode({"query": f'subject:"{subject}"'})
         deadline = time.monotonic() + 20
         while time.monotonic() < deadline:
             audit, _ = app.request("GET", "/audit")
-            messages = []
-            for path in mail_dir.glob("*.eml"):
-                message = BytesParser(policy=policy.default).parsebytes(path.read_bytes())
-                body = message.get_body()
-                if body is not None and title in body.get_content():
-                    messages.append(message)
+            matches = json.loads(mailpit.request("GET", "/api/v1/search?" + query)[0])
+            messages = [message for message in matches["messages"] or [] if message["Subject"] == subject]
             if audit.count(plate) >= 4 and audit.count(title) >= 6 and messages:
                 break
             time.sleep(0.3)
@@ -161,8 +156,9 @@ def rest(app, mail_dir):
         for operation in ("INSERT", "UPDATE", "DELETE"):
             assert f">{operation}<" in audit
         assert len(messages) == 1, f"Expected exactly one email, got {len(messages)}"
-        assert str(messages[0]["Subject"]) == f"Ремонт по заявке № {repair_id} завершён"
-        assert str(messages[0]["To"]) == "dispatcher@example.test"
+        message = json.loads(mailpit.request("GET", f'/api/v1/message/{messages[0]["ID"]}')[0])
+        assert title in message["Text"]
+        assert [recipient["Address"] for recipient in message["To"]] == ["dispatcher@example.test"]
         print("JMS audit, snapshots, rollback of rejected writes, and one SMTP completion email: OK")
 
 
@@ -170,14 +166,17 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("practice", choices=("1", "2", "3", "4"))
     parser.add_argument("base_url")
-    parser.add_argument("--mail-dir", type=Path, default=Path(".runtime/mail"))
+    parser.add_argument("--mailpit-url", default="http://127.0.0.1:8025")
     args = parser.parse_args()
     app = Application(args.base_url)
     if args.practice in ("1", "2"):
         forms(app, spring=args.practice == "2")
         app.request("GET", "/api/cars", 404)
     else:
-        rest(app, args.mail_dir if args.practice == "4" else None)
+        mailpit = Application(args.mailpit_url) if args.practice == "4" else None
+        if mailpit is not None:
+            mailpit.request("GET", "/api/v1/info")
+        rest(app, mailpit)
     if args.practice in ("1", "3"):
         app.request("GET", "/audit", 404)
 

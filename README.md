@@ -96,14 +96,19 @@ Invoke-RestMethod -Uri http://localhost:8080/autoservice/api/cars -Method Post `
 & $cli --connect --command=reload
 ```
 
-Во втором окне запустите локальный SMTP-приёмник. По умолчанию он сохраняет письма в `.runtime/mail` в формате `.eml`.
+Запустите SMTP-приёмник Mailpit из корня проекта. WildFly подключается к `127.0.0.1:11025`, а письма доступны в [веб-интерфейсе Mailpit](http://127.0.0.1:8025). Оба порта доступны только с локальной машины.
 
 ```powershell
-python -m pip install aiosmtpd==1.4.6
-python setup/smtp_sink.py
+docker compose up -d mailpit
 ```
 
-Разверните `dist/04/autoservice.war` через CLI. В [списке заявок](http://localhost:8080/autoservice/repairs) переведите заявку из статуса «В работе» в статус «Завершена». Откройте [журнал](http://localhost:8080/autoservice/audit) и проверьте запись `UPDATE`. Письмо для `dispatcher@example.test` появится в `.runtime/mail`. Для другого получателя задайте JVM-свойство `autoservice.mail.recipients` при запуске WildFly. Оно принимает список адресов через запятую. Свойство `autoservice.mail.from` меняет отправителя. SMTP-хост и порт задаются в `setup/jms.cli`.
+Если Docker недоступен, можно запустить [исполняемый файл Mailpit для Windows](https://mailpit.axllent.org/docs/install/) из папки, в которую он распакован.
+
+```powershell
+.\mailpit.exe --smtp 127.0.0.1:11025 --listen 127.0.0.1:8025
+```
+
+Разверните `dist/04/autoservice.war` через CLI. В [списке заявок](http://localhost:8080/autoservice/repairs) переведите заявку из статуса «В работе» в статус «Завершена». Откройте [журнал](http://localhost:8080/autoservice/audit) и проверьте запись `UPDATE`. Письмо для `dispatcher@example.test` появится в [Mailpit](http://127.0.0.1:8025). Для другого получателя задайте JVM-свойство `autoservice.mail.recipients` при запуске WildFly. Оно принимает список адресов через запятую. Свойство `autoservice.mail.from` меняет отправителя. SMTP-хост и порт задаются в `setup/jms.cli`.
 
 ## Сборка из исходников
 
@@ -120,7 +125,7 @@ WAR появляется в `jakarta-app/target/autoservice.war`, загрузо
 
 ## Проверка
 
-`setup/verify.py` создаёт и удаляет временные записи. Для работ № 1 и № 2 проверяются формы, операции CRUD и ограничение связи. Для № 3 проверяются HTTP-статусы, JSON и XML на входе и выходе, инструкция XSLT и HTML-страницы списков и карточек. Для № 4 дополнительно проверяются журнал и одно SMTP-письмо при переходе в завершённый статус.
+`setup/verify.py` создаёт и удаляет временные записи. Для работ № 1 и № 2 проверяются формы, операции CRUD и ограничение связи. Для № 3 проверяются HTTP-статусы, JSON и XML на входе и выходе, инструкция XSLT и HTML-страницы списков и карточек. Для № 4 дополнительно проверяются журнал и одно SMTP-письмо через API Mailpit при переходе в завершённый статус.
 
 ```powershell
 python setup/verify.py 1 http://127.0.0.1:8080/autoservice
